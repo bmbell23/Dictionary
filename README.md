@@ -22,9 +22,12 @@ docker compose up -d
 
 ### 2. Access the Dictionary
 
+The app and its data live on k3s. Port 8098 on dockerhost is only an nginx forwarder to it (`proxy/nginx.conf`), so every address below shows the same Dictionary. If pve01 is down, so is `:8098`.
+
 Open your browser and go to:
 - **Local**: http://localhost:8098
 - **Tailscale**: http://100.69.184.113:8098
+- **Home network, direct**: http://dictionary.10.0.0.201.sslip.io
 
 ### 3. Start Looking Up Words!
 
@@ -150,7 +153,7 @@ The Free Dictionary API has comprehensive coverage but may not have every word. 
 - **Frontend**: Vanilla JavaScript with modern CSS
 - **Data Source**: Free Dictionary API (https://dictionaryapi.dev/)
 - **Port**: 8098
-- **Container**: dictionary-api
+- **Container**: dictionary-api (nginx forwarder; the app runs on k3s)
 
 ## Why This Approach?
 
@@ -178,10 +181,10 @@ Unlike traditional dictionary apps that require downloading large dictionary fil
 
 English lookups are served from a local SQLite database built from Open English WordNet 2025 (JSON release), with live `api.dictionaryapi.dev` as a fallback when the DB is missing or the word is not in it. Responses carry `source: "oewn-2025"` or `"dictionaryapi.dev"`.
 
-- **Where it lives:** `./data/dictionary.db` on the host (`/data/dictionary.db` in the container, via `DATA_DIR=/data`). `data/` is gitignored.
-- **Build / refresh:** `docker exec dictionary-api node sync-dictionary.js`. It builds `dictionary.db.tmp`, sanity-checks the download and word count, then atomically renames it into place; on any failure the existing DB is untouched and the script exits non-zero. The server notices the replaced file and reopens it, so no restart is needed.
+- **Where it lives:** `/data/dictionary.db` in the k3s pod, via `DATA_DIR=/data`.
+- **Build / refresh:** `node sync-dictionary.js`, run on k3s by the weekly `dictionary-sync` CronJob. It builds `dictionary.db.tmp`, sanity-checks the download and word count, then atomically renames it into place; on any failure the existing DB is untouched and the script exits non-zero. The server notices the replaced file and reopens it, so no restart is needed.
 - **Status:** `/api/health` reports `localDictionary: {status, words, builtAt}`.
-- **Schedule:** `dagu/dictionary-sync.yaml` is a weekly (Sunday 04:00 America/New_York) Dagu DAG. It is not installed anywhere yet; Dagu cannot run host jobs (`docker exec`) today.
+- **Schedule:** Sunday 05:00 America/New_York, in `Proxmox/k8s/apps/dictionary/dictionary.yaml`.
 - **Tests:** `cd app && npm test` (Node 22+, uses built-in `node:sqlite`).
 
 ## `!define` — glossary entries with a personal connection
