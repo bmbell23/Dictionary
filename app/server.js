@@ -5,6 +5,7 @@ const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite');
 const { VOCABULARY_LEVELS } = require('./vocabulary-data.js');
 const glossary = require('./glossary.js');
+const spelling = require('./spelling.js');
 
 const app = express();
 const PORT = 3000;
@@ -476,6 +477,34 @@ app.put('/api/terms/:term', (req, res) => {
 app.delete('/api/terms/:term', (req, res) => {
     try {
         glossary.remove(req.params.term);
+        res.status(204).end();
+    } catch (error) { sendGlossaryError(res, error); }
+});
+
+// Spelling words shared with WebForge (#23; must come before /api/:word)
+
+app.get('/api/spelling', (req, res) => {
+    try {
+        res.json({ words: spelling.words(), corrections: {} });
+    } catch (error) { sendGlossaryError(res, error); }
+});
+
+app.get('/api/spelling/words', (req, res) => {
+    try {
+        res.json(spelling.added());
+    } catch (error) { sendGlossaryError(res, error); }
+});
+
+app.post('/api/spelling/words', (req, res) => {
+    try {
+        const word = req.body && req.body.word;
+        res.status(spelling.add(word) ? 201 : 200).json({ word: word.trim() });
+    } catch (error) { sendGlossaryError(res, error); }
+});
+
+app.delete('/api/spelling/words/:word', (req, res) => {
+    try {
+        spelling.remove(req.params.word);
         res.status(204).end();
     } catch (error) { sendGlossaryError(res, error); }
 });

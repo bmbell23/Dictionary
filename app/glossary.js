@@ -28,6 +28,8 @@ function open(dataDir = process.env.DATA_DIR || path.join(__dirname, '..', 'data
     // When Brandon last asked Daphne to !define it (#14); added after the first release
     const columns = db.prepare('PRAGMA table_info(terms)').all().map(c => c.name);
     if (!columns.includes('defined_at')) db.exec('ALTER TABLE terms ADD COLUMN defined_at TEXT');
+    // Words added from WebForge's spellchecker (#23); see spelling.js
+    db.exec('CREATE TABLE IF NOT EXISTS spelling_words (word TEXT PRIMARY KEY, added_at TEXT NOT NULL)');
     return db;
 }
 
@@ -150,4 +152,4 @@ function remove(term) {
     if (!result.changes) throw { status: 404, message: `"${term}" is not in the glossary` };
 }
 
-module.exports = { open, get, list, tags, suggest, create, update, remove };
+module.exports = { open, conn, get, list, tags, suggest, create, update, remove };

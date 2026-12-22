@@ -216,3 +216,12 @@ Tier 1 starts with the word itself, with no process talk ("saved… one catch…
   - Leave `notes` out rather than invent a connection, and keep anything private or explicit out of it.
   - `tags`: the topic, e.g. `infra`, `writing`, `bookbinding`, `woodworking`, `neat-word`.
   - `seeAlso`: related words.
+
+## Spelling words — shared with WebForge
+
+WebForge's desktop spellchecker keeps Brandon's own words here, in the `spelling_words` table of `glossary.db`. See, add and remove them at the bottom of the My Terms tab (`/terms`).
+
+- `GET /api/spelling` returns `{ "words": [...], "corrections": {} }`. `words` is the added words plus every glossary term; `corrections` is reserved for typo fixes.
+- `GET /api/spelling/words` lists only the added words, with `addedAt`.
+- `POST /api/spelling/words` with `{ "word": "Shallan" }` returns 201, or 200 if it was already there. Matching is exact-case.
+- `DELETE /api/spelling/words/:word` returns 204. A word that is also a glossary term stays in `words`.
